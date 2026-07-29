@@ -9,13 +9,15 @@ function nextUid(): string {
 
 function buildDeck(): HandCard[] {
   const deck: HandCard[] = [];
+  // Cards with real uploaded artwork get more copies, so they show up in hand far more
+  // often than the generic filler monsters/spells that only have a procedural emblem.
   for (const m of MONSTERS) {
-    deck.push({ uid: nextUid(), def: m });
-    deck.push({ uid: nextUid(), def: m });
+    const copies = m.image ? 3 : 1;
+    for (let i = 0; i < copies; i++) deck.push({ uid: nextUid(), def: m });
   }
   for (const s of SPELLS) {
-    deck.push({ uid: nextUid(), def: s });
-    deck.push({ uid: nextUid(), def: s });
+    const copies = s.image ? 3 : 1;
+    for (let i = 0; i < copies; i++) deck.push({ uid: nextUid(), def: s });
   }
   return shuffle(deck);
 }
