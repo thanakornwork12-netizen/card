@@ -85,7 +85,7 @@ export function createGame(mode: GameMode): GameState {
 export function startTurn(state: GameState, firstTurnOfGame: boolean): void {
   const p = state.players[state.active];
   p.maxMana = firstTurnOfGame ? 1 : Math.min(10, p.maxMana + 1);
-  p.mana = Math.min(p.maxMana, p.mana + 1);
+  p.mana = Math.min(p.maxMana, p.mana + 2);
   p.field.forEach((zone) => {
     zone.forEach((m) => {
       m.sick = false;
