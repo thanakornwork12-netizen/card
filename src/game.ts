@@ -72,6 +72,7 @@ export function createGame(mode: GameMode): GameState {
     log: [],
     over: false,
     pendingEnter: null,
+    pendingMultiDestroy: null,
     fx: [],
   };
   for (const p of state.players) drawCards(p, 4);
@@ -154,6 +155,7 @@ export function playMonster(state: GameState, playerIdx: PlayerIndex, handUid: s
     skillText: def.skillText,
     image: def.image,
     doubleAttack: def.doubleAttack,
+    activatedAbility: def.activatedAbility,
     sick: true,
     attackedCount: 0,
     maxAttacks: def.doubleAttack ? 2 : 1,
@@ -207,6 +209,51 @@ export function resolveEnterDestroy(state: GameState, targetLaneIdx: number, tar
   zone.splice(idx, 1);
   state.pendingEnter = null;
   checkGameOver(state);
+  return true;
+}
+
+/** Pays the monster's activated-ability cost and opens targeting for its effect. */
+export function activateAbility(state: GameState, playerIdx: PlayerIndex, laneIdx: number, monsterUid: string): boolean {
+  const p = state.players[playerIdx];
+  const monster = p.field[laneIdx].find((m) => m.uid === monsterUid);
+  if (!monster || !monster.activatedAbility || monster.sick) return false;
+  const ability = monster.activatedAbility;
+  if (p.mana < ability.cost) return false;
+
+  if (ability.type === "destroyMultiple") {
+    const oppIdx = (1 - playerIdx) as PlayerIndex;
+    const opp = state.players[oppIdx];
+    const hasTarget = opp.field.some((zone) => zone.length > 0);
+    p.mana -= ability.cost;
+    addLog(state, `${p.name} ใช้ทักษะของ ${monster.name} จ่ายมานา ${ability.cost}`);
+    if (hasTarget) {
+      state.pendingMultiDestroy = { casterSide: playerIdx, remaining: ability.count };
+      addLog(state, `กำลังรอเลือกเป้าหมายที่จะทำลาย ${ability.count} ใบ`);
+    } else {
+      addLog(state, `ไม่มีเป้าหมาย ทักษะจึงไม่มีผล`);
+    }
+  }
+  return true;
+}
+
+export function resolveMultiDestroy(state: GameState, targetLaneIdx: number, targetUid: string): boolean {
+  if (!state.pendingMultiDestroy) return false;
+  const casterIdx = state.pendingMultiDestroy.casterSide;
+  const oppIdx = (1 - casterIdx) as PlayerIndex;
+  const opp = state.players[oppIdx];
+  const zone = opp.field[targetLaneIdx];
+  const idx = zone.findIndex((m) => m.uid === targetUid);
+  if (idx < 0) return false;
+  const target = zone[idx];
+  addLog(state, `${target.name} ถูกทำลายด้วยทักษะ`);
+  pushFx(state, { kind: "destroy", side: casterIdx === 0 ? "opp" : "self", laneIdx: targetLaneIdx });
+  zone.splice(idx, 1);
+  state.pendingMultiDestroy.remaining--;
+  checkGameOver(state);
+  const stillHasTarget = opp.field.some((z) => z.length > 0);
+  if (state.pendingMultiDestroy.remaining <= 0 || !stillHasTarget) {
+    state.pendingMultiDestroy = null;
+  }
   return true;
 }
 
@@ -272,6 +319,24 @@ export function castSpell(state: GameState, playerIdx: PlayerIndex, handUid: str
         zone.push(...survivors);
       });
       if (any) addLog(state, `${p.name} ร่าย ${def.name}`);
+      break;
+    }
+    case "manaDrain": {
+      const drained = Math.min(opp.mana, def.val);
+      opp.mana -= drained;
+      addLog(state, `${p.name} ใช้ ${def.name} ลบมานาของ ${opp.name} ${drained} หน่วย`);
+      pushFx(state, { kind: "spellCast", side: playerIdx === 0 ? "opp" : "self" });
+      break;
+    }
+    case "conditionalNameDamage": {
+      const hasTarget = opp.field.some((zone) => zone.some((m) => def.nameContains && m.name.includes(def.nameContains)));
+      if (hasTarget) {
+        opp.life -= def.val;
+        addLog(state, `${p.name} ใช้ ${def.name} ทำลายพลังชีวิต ${opp.name} ${def.val} หน่วย`);
+        pushFx(state, { kind: "directHit", side: playerIdx === 0 ? "opp" : "self" });
+      } else {
+        addLog(state, `${p.name} ใช้ ${def.name} แต่ไม่มีการ์ดชื่อ "${def.nameContains}" บนสนามคู่ต่อสู้ จึงไม่มีผล`);
+      }
       break;
     }
   }

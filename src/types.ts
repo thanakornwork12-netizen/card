@@ -1,10 +1,24 @@
 export type CardType = "monster" | "spell";
-export type SpellEffect = "boltFace" | "heal" | "draw" | "buffPower" | "destroySingle" | "destroySweep";
+export type SpellEffect =
+  | "boltFace"
+  | "heal"
+  | "draw"
+  | "buffPower"
+  | "destroySingle"
+  | "destroySweep"
+  | "manaDrain"
+  | "conditionalNameDamage";
 export type EnterEffect =
   | { type: "destroyEnemyMonster" }
   | { type: "drawCard"; val: number }
   | { type: "damageOpponent"; val: number }
   | { type: "healSelf"; val: number };
+
+export interface ActivatedAbility {
+  cost: number;
+  type: "destroyMultiple";
+  count: number;
+}
 
 export interface MonsterDef {
   type: "monster";
@@ -17,6 +31,7 @@ export interface MonsterDef {
   skillText?: string;
   onEnter?: EnterEffect;
   doubleAttack?: boolean;
+  activatedAbility?: ActivatedAbility;
   image?: string;
 }
 
@@ -27,6 +42,9 @@ export interface SpellDef {
   effect: SpellEffect;
   desc: string;
   val: number;
+  /** Only for conditionalNameDamage: the opponent must control a monster whose name contains this substring. */
+  nameContains?: string;
+  image?: string;
 }
 
 export type CardDef = MonsterDef | SpellDef;
@@ -47,6 +65,7 @@ export interface FieldMonster {
   skillText?: string;
   image?: string;
   doubleAttack?: boolean;
+  activatedAbility?: ActivatedAbility;
   sick: boolean;
   attackedCount: number;
   maxAttacks: number;
@@ -102,6 +121,7 @@ export interface GameState {
   log: string[];
   over: boolean;
   pendingEnter: { side: PlayerIndex; laneIdx: number } | null;
+  pendingMultiDestroy: { casterSide: PlayerIndex; remaining: number } | null;
   fx: FxEvent[];
 }
 

@@ -30,10 +30,38 @@ body {
 }
 .subtitle { color: var(--ink-faint); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 12px; }
 .wrap { width: 100%; max-width: 980px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
-.wrap > .topbar, .wrap > #game { width: 100%; }
+.wrap > .menu-screen, .wrap > #game { width: 100%; }
 
-.topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .78rem; color: var(--ink-dim); }
-.mode-select { display: flex; gap: 6px; flex-wrap: wrap; }
+.menu-screen {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  padding: 54px 20px 44px; overflow: hidden;
+}
+.menu-glow {
+  position: absolute; inset: -18% -10% auto -10%; height: 360px; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--gold) 24%, transparent), transparent 72%);
+}
+.menu-screen .title { position: relative; z-index: 1; font-size: clamp(1.9rem, 5vw, 2.6rem); }
+.menu-screen .subtitle {
+  position: relative; z-index: 1; max-width: 460px; text-align: center; margin: 8px 0 36px;
+  text-transform: none; letter-spacing: .01em; font-size: .86rem; line-height: 1.55; color: var(--ink-dim);
+}
+
+.mode-cards { position: relative; z-index: 1; display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 560px; }
+.mode-card {
+  flex: 1 1 220px; display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center;
+  padding: 30px 22px; border-radius: 16px; border: 1px solid var(--line);
+  background: linear-gradient(160deg, var(--panel), var(--bg2));
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.mode-card:hover { transform: translateY(-5px); border-color: var(--gold); box-shadow: 0 14px 34px -10px color-mix(in srgb, var(--gold) 45%, transparent); }
+.mode-card-glyph {
+  font-size: 2.1rem; color: var(--gold); line-height: 1;
+  text-shadow: 0 0 16px color-mix(in srgb, var(--gold) 65%, transparent);
+}
+.mode-card-title { font-weight: 700; font-size: 1.02rem; color: var(--ink); }
+.mode-card-desc { font-size: .76rem; color: var(--ink-dim); line-height: 1.45; }
+
+.topbar { display: flex; justify-content: center; align-items: center; font-size: .82rem; color: var(--ink-dim); }
 button {
   font: inherit; cursor: pointer; border-radius: 7px; border: 1px solid var(--line);
   background: var(--panel); color: var(--ink); padding: 7px 13px; font-size: .78rem;
@@ -128,6 +156,15 @@ button.primary { background: linear-gradient(180deg, var(--gold), var(--gold-dim
   background: rgba(10, 8, 18, .6); padding: 1px 5px; border-radius: 6px;
   font-variant-numeric: tabular-nums; font-size: .68rem;
 }
+.mcard-skill-btn {
+  position: absolute; top: 5px; right: 5px; z-index: 3; border-radius: 6px;
+  padding: 1px 5px; font-size: .62rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, var(--mana), var(--mana-dim)); color: #fff;
+  border: 1px solid color-mix(in srgb, var(--mana) 60%, #fff); cursor: pointer;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--mana) 55%, transparent);
+}
+.mcard-skill-btn:hover { filter: brightness(1.15); }
+.mcard-skill-btn:active { transform: scale(.94); }
 
 /* Hand card: same aspect-ratio treatment, roomier than the old cramped thumbnail. */
 .card {
@@ -193,6 +230,12 @@ button.primary { background: linear-gradient(180deg, var(--gold), var(--gold-dim
 .log strong { color: var(--ink); }
 
 .hint { font-size: .72rem; color: var(--ink-faint); text-align: center; min-height: 1.1em; }
+.hint.hint-suggest { color: var(--gold); font-weight: 600; }
+button.suggest { animation: btnSuggestPulse 1.3s ease-in-out infinite; }
+@keyframes btnSuggestPulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--gold) 60%, transparent); }
+  50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--gold) 0%, transparent); }
+}
 
 .overlay {
   position: fixed; inset: 0; background: color-mix(in srgb, var(--bg) 82%, transparent);
@@ -228,6 +271,49 @@ button.primary { background: linear-gradient(180deg, var(--gold), var(--gold-dim
   z-index: 0;
 }
 .hidden { display: none !important; }
+
+/* Card zoom modal: click any card to read it full-size before acting on it. */
+.zoom-overlay {
+  position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--bg) 78%, transparent); padding: 20px;
+  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+}
+.zoom-card {
+  display: flex; gap: 18px; max-width: 560px; width: 100%;
+  background: var(--panel); border: 1px solid var(--gold-dim); border-radius: 16px;
+  padding: 20px; box-shadow: 0 20px 60px -15px rgba(0, 0, 0, .6);
+  animation: boxPopIn .25s cubic-bezier(.2, 1.2, .4, 1);
+}
+.zoom-art {
+  flex: 0 0 180px; aspect-ratio: 864 / 1223; border-radius: 12px; overflow: hidden;
+  background-size: cover; background-position: center; border: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: center;
+}
+.zoom-art .sigil-glyph { font-size: 3.6rem; }
+.zoom-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.zoom-name { font-family: Georgia, "Iowan Old Style", serif; font-size: 1.3rem; font-weight: 700; color: var(--gold); text-wrap: balance; }
+.zoom-tribe { font-size: .78rem; color: var(--ink-faint); letter-spacing: .03em; }
+.zoom-stats { font-size: .9rem; font-variant-numeric: tabular-nums; color: var(--ink); }
+.zoom-skill { font-size: .82rem; color: var(--mana); line-height: 1.5; }
+.zoom-skill-none { color: var(--ink-faint); font-style: italic; }
+.zoom-warn { font-size: .78rem; color: var(--hp); font-weight: 600; }
+.zoom-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 6px; }
+
+/* Fixed quick-reference panel docked to the right, in the page's empty margin on wide screens. */
+.howto-panel {
+  position: fixed; right: 18px; top: 50%; transform: translateY(-50%); z-index: 5;
+  width: 190px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px 14px 16px; box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .5);
+}
+.howto-title {
+  font-family: Georgia, "Iowan Old Style", serif; color: var(--gold); font-size: .82rem;
+  letter-spacing: .04em; margin-bottom: 8px; text-transform: uppercase;
+}
+.howto-panel ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 7px; }
+.howto-panel li { font-size: .68rem; color: var(--ink-dim); line-height: 1.4; }
+@media (max-width: 1400px) {
+  .howto-panel { display: none; }
+}
 
 @keyframes rayspin { to { transform: rotate(360deg); } }
 @keyframes boxPopIn { 0% { transform: scale(.8); opacity: 0; } 60% { transform: scale(1.04); opacity: 1; } 100% { transform: scale(1); } }

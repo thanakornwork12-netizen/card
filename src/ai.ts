@@ -1,5 +1,21 @@
 import type { GameState } from "./types";
-import { playMonster, castSpell, attack, resolveEnterDestroy, zoneSize } from "./game";
+import { playMonster, castSpell, attack, resolveEnterDestroy, activateAbility, resolveMultiDestroy, zoneSize } from "./game";
+
+function strongestHumanTarget(human: GameState["players"][0]): { lane: number; uid: string } | null {
+  let bestLane = -1;
+  let bestUid = "";
+  let bestPower = -1;
+  human.field.forEach((zone, i) => {
+    zone.forEach((m) => {
+      if (m.curPower > bestPower) {
+        bestPower = m.curPower;
+        bestLane = i;
+        bestUid = m.uid;
+      }
+    });
+  });
+  return bestLane >= 0 ? { lane: bestLane, uid: bestUid } : null;
+}
 
 export function runAITurnPlanning(state: GameState): void {
   const ai = state.players[1];
@@ -12,19 +28,25 @@ export function runAITurnPlanning(state: GameState): void {
     guard++;
 
     if (state.pendingEnter && state.pendingEnter.side === 1) {
-      let bestLane = -1;
-      let bestUid = "";
-      let bestPower = -1;
-      human.field.forEach((zone, i) => {
-        zone.forEach((m) => {
-          if (m.curPower > bestPower) {
-            bestPower = m.curPower;
-            bestLane = i;
-            bestUid = m.uid;
-          }
-        });
-      });
-      if (bestLane >= 0) resolveEnterDestroy(state, bestLane, bestUid);
+      const target = strongestHumanTarget(human);
+      if (target) resolveEnterDestroy(state, target.lane, target.uid);
+      progressed = true;
+      continue;
+    }
+
+    if (state.pendingMultiDestroy && state.pendingMultiDestroy.casterSide === 1) {
+      const target = strongestHumanTarget(human);
+      if (target) resolveMultiDestroy(state, target.lane, target.uid);
+      else state.pendingMultiDestroy = null;
+      progressed = true;
+      continue;
+    }
+
+    const activatable = ai.field
+      .flatMap((zone, laneIdx) => zone.map((m) => ({ m, laneIdx })))
+      .find(({ m }) => m.activatedAbility && !m.sick && ai.mana >= m.activatedAbility.cost && human.field.some((z) => z.length > 0));
+    if (activatable) {
+      activateAbility(state, 1, activatable.laneIdx, activatable.m.uid);
       progressed = true;
       continue;
     }
@@ -82,6 +104,23 @@ export function runAITurnPlanning(state: GameState): void {
         progressed = true;
         continue;
       }
+    }
+
+    const nameDmg = ai.hand.find((c) => c.def.type === "spell" && c.def.effect === "conditionalNameDamage" && ai.mana >= c.def.cost);
+    if (nameDmg && nameDmg.def.type === "spell") {
+      const hasTarget = human.field.some((z) => z.some((m) => nameDmg.def.type === "spell" && nameDmg.def.nameContains && m.name.includes(nameDmg.def.nameContains)));
+      if (hasTarget) {
+        castSpell(state, 1, nameDmg.uid, null);
+        progressed = true;
+        continue;
+      }
+    }
+
+    const drainCard = ai.hand.find((c) => c.def.type === "spell" && c.def.effect === "manaDrain" && ai.mana >= c.def.cost);
+    if (drainCard && human.mana >= 2) {
+      castSpell(state, 1, drainCard.uid, null);
+      progressed = true;
+      continue;
     }
 
     const boltCard = ai.hand.find((c) => c.def.type === "spell" && c.def.effect === "boltFace" && ai.mana >= c.def.cost);
