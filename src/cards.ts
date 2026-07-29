@@ -1,0 +1,88 @@
+import type { MonsterDef, SpellDef, CardDef } from "./types";
+
+export const MONSTERS: MonsterDef[] = [
+  { type: "monster", name: "ทหารพราย", cost: 0, size: 1, power: 2000, critical: 1, tribe: "วิญญาณพเนจร" },
+  { type: "monster", name: "ปีศาจเงาซ่อนกาย", cost: 0, size: 1, power: 2500, critical: 1, tribe: "อสูรเงา" },
+  { type: "monster", name: "องครักษ์หินผา", cost: 2, size: 2, power: 4500, critical: 1, tribe: "ยักษ์ผา" },
+  { type: "monster", name: "งูเห่าไฟ", cost: 2, size: 2, power: 4000, critical: 2, tribe: "อสูรไฟ" },
+  {
+    type: "monster",
+    name: "อัศวิน กบปีศาจ",
+    cost: 2,
+    size: 2,
+    power: 5000,
+    critical: 3,
+    tribe: "กบเทพ",
+    skillText: "เมื่อลงสนาม → ทำลายการ์ดฝ่ายตรงข้าม 1 ใบ",
+    onEnter: { type: "destroyEnemyMonster" },
+    image: "/cards/knight-frog-demon.png",
+  },
+  {
+    type: "monster",
+    name: "อัศวิน มด",
+    cost: 2,
+    size: 2,
+    power: 7000,
+    critical: 0,
+    tribe: "มดอัศวิน",
+    skillText: "เมื่อลงสนาม → จั่ว 1 ใบ",
+    onEnter: { type: "drawCard", val: 1 },
+    image: "/cards/knight-ant.png",
+  },
+  {
+    type: "monster",
+    name: "อัศวิน โอม",
+    cost: 2,
+    size: 2,
+    power: 0,
+    critical: 0,
+    tribe: "มดอัศวิน",
+    skillText: "เมื่อลงสนาม → คู่แข่งเสีย 1 point",
+    onEnter: { type: "damageOpponent", val: 1 },
+    image: "/cards/knight-om.png",
+  },
+  {
+    type: "monster",
+    name: "ปีศาจ สายเนต เก่ง",
+    cost: 1,
+    size: 1,
+    power: 2000,
+    critical: 0,
+    tribe: "สายเนต",
+    skillText: "เมื่อลงสนาม → เพิ่มพลังชีวิต 1 หน่วย",
+    onEnter: { type: "healSelf", val: 1 },
+    image: "/cards/demon-netizen.png",
+  },
+  {
+    type: "monster",
+    name: "อัศวินหมูคอป",
+    cost: 3,
+    size: 3,
+    power: 10000,
+    critical: 2,
+    tribe: "หมูอัศวิน",
+    skillText: "Double Attack (โจมตีได้สองรอบ) — เมื่อโจมตีสำเร็จ จ่ายมานา 5 → โจมตีซ้ำและเพิ่มพาวเวอร์ +2000 จนจบเทิร์น",
+    doubleAttack: true,
+    image: "/cards/knight-pig.png",
+  },
+  { type: "monster", name: "หมองูเวทมนตร์", cost: 3, size: 2, power: 6000, critical: 1, tribe: "หมองู" },
+  { type: "monster", name: "นาคาสายชล", cost: 3, size: 2, power: 6000, critical: 2, tribe: "นาคา" },
+  { type: "monster", name: "ครุฑจอมพายุ", cost: 3, size: 2, power: 6500, critical: 2, tribe: "ครุฑ" },
+  { type: "monster", name: "เสือสมิงราตรี", cost: 4, size: 3, power: 7500, critical: 3, tribe: "อสูรราตรี" },
+  { type: "monster", name: "ยักษ์เขาทมิฬ", cost: 4, size: 3, power: 8000, critical: 2, tribe: "ยักษ์" },
+  { type: "monster", name: "มังกรอัคคี", cost: 5, size: 3, power: 9500, critical: 3, tribe: "มังกร" },
+  { type: "monster", name: "เทพครุฑอวตาร", cost: 6, size: 3, power: 11000, critical: 3, tribe: "เทวะ" },
+];
+
+export const SPELLS: SpellDef[] = [
+  { type: "spell", name: "ฟ้าคำรณ", cost: 2, effect: "boltFace", val: 3, desc: "คลิกช่องกลางฝั่งคู่ต่อสู้ เพื่อสร้างความเสียหาย 3 หน่วยแก่ชีวิตโดยตรง" },
+  { type: "spell", name: "โอสถศักดิ์สิทธิ์", cost: 2, effect: "heal", val: 4, desc: "ฟื้นฟูชีวิตของตน 4 หน่วย" },
+  { type: "spell", name: "ตาทิพย์", cost: 2, effect: "draw", val: 2, desc: "จั่วการ์ด 2 ใบ" },
+  { type: "spell", name: "พรพลัง", cost: 1, effect: "buffPower", val: 2000, desc: "เพิ่มพาวเวอร์ให้มอนสเตอร์ 1 ตัว +2000" },
+  { type: "spell", name: "ระเบิดกระจาย", cost: 3, effect: "destroySingle", val: 4000, desc: "ทำลายมอนสเตอร์ฝ่ายตรงข้าม 1 ตัว ที่มีพาวเวอร์ 4000 หรือต่ำกว่า" },
+  { type: "spell", name: "พายุมรณะ", cost: 5, effect: "destroySweep", val: 3000, desc: "ทำลายมอนสเตอร์ฝ่ายตรงข้ามทุกตัว ที่มีพาวเวอร์ 3000 หรือต่ำกว่า" },
+];
+
+export function allDefs(): CardDef[] {
+  return [...MONSTERS, ...SPELLS];
+}
