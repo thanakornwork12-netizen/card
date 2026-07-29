@@ -349,16 +349,23 @@ export function castSpell(state: GameState, playerIdx: PlayerIndex, handUid: str
   return true;
 }
 
-export function attack(state: GameState, playerIdx: PlayerIndex, laneIdx: number, attackerUid: string): boolean {
-  if (laneIdx === 1) return false; // the center zone is a safe zone: it can't attack, and can't be attacked.
+/**
+ * Every monster can attack, including ones stationed in the center zone. Left/right attackers
+ * are locked to the mirrored enemy zone; a center attacker may swing at either enemy flank.
+ * The enemy's center zone itself is always safe — it can never be the target of an attack.
+ */
+export function attack(state: GameState, playerIdx: PlayerIndex, sourceLaneIdx: number, attackerUid: string, targetLaneIdx: number): boolean {
+  if (targetLaneIdx === 1) return false; // the enemy's center zone can never be attacked
+  if (sourceLaneIdx !== 1 && targetLaneIdx !== sourceLaneIdx) return false; // left/right must hit the mirrored lane
+
   const p = state.players[playerIdx];
   const oppIdx = (1 - playerIdx) as PlayerIndex;
   const opp = state.players[oppIdx];
-  const ownZone = p.field[laneIdx];
+  const ownZone = p.field[sourceLaneIdx];
   const attacker = ownZone.find((m) => m.uid === attackerUid);
   if (!attacker || attacker.sick || attacker.attackedCount >= attacker.maxAttacks) return false;
 
-  const defenders = opp.field[laneIdx];
+  const defenders = opp.field[targetLaneIdx];
   const attackerSide = playerIdx === 0 ? "self" : "opp";
   const defenderSide = playerIdx === 0 ? "opp" : "self";
   let attackerSurvived = true;
@@ -366,29 +373,29 @@ export function attack(state: GameState, playerIdx: PlayerIndex, laneIdx: number
   if (defenders.length > 0) {
     const defenderPower = defenders.reduce((sum, m) => sum + m.curPower, 0);
     const names = defenders.map((m) => m.name).join(", ");
-    pushFx(state, { kind: "clash", side: attackerSide, laneIdx });
+    pushFx(state, { kind: "clash", side: attackerSide, laneIdx: sourceLaneIdx });
     if (attacker.curPower === defenderPower) {
       addLog(state, `${attacker.name} ปะทะ ${names} พาวเวอร์เท่ากัน ทั้งหมดถูกทำลาย`);
-      pushFx(state, { kind: "destroy", side: attackerSide, laneIdx });
-      pushFx(state, { kind: "destroy", side: defenderSide, laneIdx });
-      opp.field[laneIdx] = [];
+      pushFx(state, { kind: "destroy", side: attackerSide, laneIdx: sourceLaneIdx });
+      pushFx(state, { kind: "destroy", side: defenderSide, laneIdx: targetLaneIdx });
+      opp.field[targetLaneIdx] = [];
       ownZone.splice(ownZone.indexOf(attacker), 1);
       attackerSurvived = false;
     } else if (attacker.curPower > defenderPower) {
       addLog(state, `${attacker.name} (${attacker.curPower}) ชนะ ${names} (${defenderPower}) และทำลายได้ทั้งโซน`);
-      pushFx(state, { kind: "destroy", side: defenderSide, laneIdx });
-      opp.field[laneIdx] = [];
+      pushFx(state, { kind: "destroy", side: defenderSide, laneIdx: targetLaneIdx });
+      opp.field[targetLaneIdx] = [];
       attacker.attackedCount++;
     } else {
       addLog(state, `${names} (${defenderPower}) ต้านทาน ${attacker.name} (${attacker.curPower}) ได้ และทำลายมันกลับ`);
-      pushFx(state, { kind: "destroy", side: attackerSide, laneIdx });
+      pushFx(state, { kind: "destroy", side: attackerSide, laneIdx: sourceLaneIdx });
       ownZone.splice(ownZone.indexOf(attacker), 1);
       attackerSurvived = false;
     }
   } else {
     opp.life -= attacker.curCritical;
     addLog(state, `${attacker.name} โจมตีตรงใส่ ${opp.name} คริติคอล ${attacker.curCritical} หน่วย`);
-    pushFx(state, { kind: "directHit", side: defenderSide, laneIdx });
+    pushFx(state, { kind: "directHit", side: defenderSide, laneIdx: targetLaneIdx });
     attacker.attackedCount++;
   }
 

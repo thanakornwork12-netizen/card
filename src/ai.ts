@@ -152,27 +152,38 @@ export function runAITurnPlanning(state: GameState): void {
   }
 }
 
+/** A center-zone attacker can swing at either enemy flank; pick whichever is open or winnable. */
+function pickTargetLane(sourceLaneIdx: number, power: number, human: GameState["players"][0]): number {
+  if (sourceLaneIdx !== 1) return sourceLaneIdx;
+  const flanks = [0, 2];
+  const empty = flanks.find((l) => human.field[l].length === 0);
+  if (empty !== undefined) return empty;
+  const winnable = flanks.find((l) => power >= human.field[l].reduce((sum, d) => sum + d.curPower, 0));
+  return winnable ?? -1;
+}
+
 export function runAITurnAttacks(state: GameState): void {
   const ai = state.players[1];
   const human = state.players[0];
 
-  ai.field.forEach((zoneAtStart, laneIdx) => {
-    if (laneIdx === 1) return; // the center zone can't attack or be attacked
+  ai.field.forEach((zoneAtStart, sourceLaneIdx) => {
     const uids = zoneAtStart.map((m) => m.uid);
     uids.forEach((uid) => {
       // A monster attacks at most maxAttacks (<=2) times; the guard is just a hard safety cap.
       for (let guard = 0; guard < 3; guard++) {
         if (state.over) return;
-        const current = ai.field[laneIdx].find((m) => m.uid === uid);
+        const current = ai.field[sourceLaneIdx].find((m) => m.uid === uid);
         if (!current || current.sick || current.attackedCount >= current.maxAttacks) break;
-        const defenders = human.field[laneIdx];
+        const targetLaneIdx = pickTargetLane(sourceLaneIdx, current.curPower, human);
+        if (targetLaneIdx < 0) break;
+        const defenders = human.field[targetLaneIdx];
         if (defenders.length === 0) {
-          attack(state, 1, laneIdx, uid);
+          attack(state, 1, sourceLaneIdx, uid, targetLaneIdx);
           continue;
         }
         const defenderPower = defenders.reduce((sum, d) => sum + d.curPower, 0);
         if (current.curPower >= defenderPower) {
-          attack(state, 1, laneIdx, uid);
+          attack(state, 1, sourceLaneIdx, uid, targetLaneIdx);
         } else {
           break;
         }

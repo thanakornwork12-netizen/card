@@ -71,7 +71,7 @@ app.innerHTML = `
     <ul>
       <li>คลิกการ์ดเพื่อดูรายละเอียดเต็ม แล้วกดปุ่มยืนยันเพื่อใช้งาน</li>
       <li>แต่ละโซนใส่มอนสเตอร์ได้ ไซส์รวมไม่เกิน 3 — การ์ดไซส์ 3 จะเคลียร์โซนนั้นทั้งหมดก่อนลง</li>
-      <li>ช่องกลางโจมตีไม่ได้ และถูกโจมตีไม่ได้</li>
+      <li>ช่องกลางของคู่ต่อสู้ถูกโจมตีไม่ได้เลย แต่มอนสเตอร์ในช่องกลางของคุณโจมตีออกซ้ายหรือขวาได้</li>
       <li>ปะทะกัน: พาวเวอร์สูงกว่าชนะ เท่ากันตายทั้งคู่</li>
       <li>ไม่มีมอนสเตอร์ขวาง = โดนคริติคอลเข้าชีวิตตรง</li>
     </ul>
@@ -337,7 +337,7 @@ function openZoomForFieldMonster(side: "opp" | "self", laneIdx: number, uid: str
   `;
   const actions: { label: string; primary?: boolean; run: () => void }[] = [];
   const isOwnTurnSide = (side === "self" && state.active === 0) || (side === "opp" && state.active === 1);
-  if (isOwnTurnSide && laneIdx !== 1 && !m.sick && m.attackedCount < m.maxAttacks) {
+  if (isOwnTurnSide && !m.sick && m.attackedCount < m.maxAttacks) {
     actions.push({
       label: "เลือกเป็นผู้โจมตี",
       primary: true,
@@ -370,7 +370,7 @@ function hasAnyAction(s: GameState, actingIdx: PlayerIndex): boolean {
   });
   if (canPlayAnyCard) return true;
 
-  const canAttack = p.field.some((zone, laneIdx) => laneIdx !== 1 && zone.some((m) => !m.sick && m.attackedCount < m.maxAttacks));
+  const canAttack = p.field.some((zone) => zone.some((m) => !m.sick && m.attackedCount < m.maxAttacks));
   if (canAttack) return true;
 
   const canActivateAny = p.field.some((zone) => zone.some((m) => m.activatedAbility && !m.sick && p.mana >= m.activatedAbility.cost));
@@ -419,7 +419,7 @@ function render(): void {
       if (pendingCasterSide !== null) targetable = pendingTargetsTop && zone.length > 0;
       else if (wantsCenterFace) targetable = i === 1;
       else if (curHandCard && curHandCard.def.type === "spell" && curHandCard.def.effect === "destroySingle") targetable = zone.length > 0;
-      else if (selectedAttacker && selectedAttacker.laneIdx === i) targetable = true;
+      else if (selectedAttacker && i !== 1) targetable = selectedAttacker.laneIdx === 1 || selectedAttacker.laneIdx === i;
       return `<div class="lane-slot ${targetable ? "targetable" : ""}" data-side="opp" data-lane="${i}">${zoneHTML("opp", i, zone)}</div>`;
     })
     .join("");
@@ -464,7 +464,10 @@ function render(): void {
     else if (curHandCard.def.effect === "buffPower") hint = "เลือกมอนสเตอร์ของคุณเพื่อเสริมพลัง";
     else if (curHandCard.def.effect === "boltFace") hint = "คลิกช่องกลางฝั่งคู่ต่อสู้เพื่อยิงใส่ชีวิตโดยตรง";
   } else if (selectedAttacker) {
-    hint = "คลิกโซนคู่ต่อสู้ในเลนเดียวกันเพื่อโจมตี";
+    hint =
+      selectedAttacker.laneIdx === 1
+        ? "จากช่องกลาง เลือกโจมตีฝั่งซ้ายหรือขวาของคู่ต่อสู้ได้ (ช่องกลางคู่ต่อสู้โจมตีไม่ได้)"
+        : "คลิกโซนคู่ต่อสู้ในเลนเดียวกันเพื่อโจมตี";
   } else if (isHumanTurnToAct && !hasAnyAction(state, state.active)) {
     hint = "ไม่มีอะไรทำได้แล้วในเทิร์นนี้ — กด \"จบเทิร์น\" เพื่อไปต่อ";
     suggestEndTurn = true;
@@ -637,8 +640,9 @@ function onLaneClick(side: "opp" | "self", laneIdx: number, uid: string | null):
 
   if (side === "opp") {
     if (selectedAttacker) {
-      if (laneIdx === selectedAttacker.laneIdx) {
-        attack(state, acting, selectedAttacker.laneIdx, selectedAttacker.uid);
+      const validTarget = laneIdx !== 1 && (selectedAttacker.laneIdx === 1 || selectedAttacker.laneIdx === laneIdx);
+      if (validTarget) {
+        attack(state, acting, selectedAttacker.laneIdx, selectedAttacker.uid, laneIdx);
         selectedAttacker = null;
         renderWithFx();
         maybeRunAI();
