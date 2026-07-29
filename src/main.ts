@@ -230,7 +230,7 @@ function render(): void {
       if (enterTargetsBottom) targetable = zone.length > 0;
       else if (!pendingEnter && curHandCard && curHandCard.def.type === "spell" && curHandCard.def.effect === "buffPower") targetable = zone.length > 0;
       const fitsMonster = !pendingEnter && curHandCard && curHandCard.def.type === "monster" && (curHandCard.def.size === 3 || zoneSize(zone) + curHandCard.def.size <= 3);
-      const canSelectAttacker = !pendingEnter && zone.some((m) => !m.sick && m.attackedCount < m.maxAttacks);
+      const canSelectAttacker = !pendingEnter && i !== 1 && zone.some((m) => !m.sick && m.attackedCount < m.maxAttacks);
       const cls = [canSelectAttacker ? "selectable" : "", targetable ? "targetable" : "", fitsMonster ? "targetable" : ""].filter(Boolean).join(" ");
       return `<div class="lane-slot ${cls}" data-side="self" data-lane="${i}">${zoneHTML("self", i, zone)}</div>`;
     })
@@ -397,7 +397,7 @@ function onLaneClick(side: "opp" | "self", laneIdx: number, uid: string | null):
   }
 
   if (side === "self") {
-    if (!uid) return;
+    if (!uid || laneIdx === 1) return;
     const m = p.field[laneIdx].find((mm) => mm.uid === uid);
     if (m && !m.sick && m.attackedCount < m.maxAttacks) {
       selectedAttacker = selectedAttacker && selectedAttacker.uid === uid ? null : { laneIdx, uid };

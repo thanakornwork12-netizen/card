@@ -118,6 +118,7 @@ export function runAITurnAttacks(state: GameState): void {
   const human = state.players[0];
 
   ai.field.forEach((zoneAtStart, laneIdx) => {
+    if (laneIdx === 1) return; // the center zone can't attack or be attacked
     const uids = zoneAtStart.map((m) => m.uid);
     uids.forEach((uid) => {
       // A monster attacks at most maxAttacks (<=2) times; the guard is just a hard safety cap.
